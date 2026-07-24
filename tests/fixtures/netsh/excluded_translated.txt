@@ -1,0 +1,6 @@
+Protokol tcp Julat Pengecualian Port
+
+Port Mula     Port Akhir
+----------    ----------
+      3997        4096
+

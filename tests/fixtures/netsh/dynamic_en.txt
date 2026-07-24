@@ -1,0 +1,5 @@
+Protocol tcp Dynamic Port Range
+---------------------------------
+Start Port      : 1024
+Number of Ports : 13977
+

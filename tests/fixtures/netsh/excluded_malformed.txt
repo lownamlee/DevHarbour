@@ -1,0 +1,6 @@
+Protocol tcp Port Exclusion Ranges
+3997
+not-a-port 4096
+4096 3997
+70000 70001
+
