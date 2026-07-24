@@ -1,5 +1,7 @@
 //! DevHarbour's reusable, read-only port diagnosis engine.
 
+#[cfg(all(feature = "gui", windows))]
+pub mod discovery;
 pub mod engine;
 pub mod model;
 pub mod netsh;

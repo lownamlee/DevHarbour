@@ -8,6 +8,8 @@ use devharbour::report::render_human;
 use devharbour::{PlatformProbe, diagnose};
 use tracing::Level;
 
+#[cfg(all(feature = "gui", windows))]
+use devharbour::discovery::{DiscoverySnapshot, scan_projects};
 #[cfg(windows)]
 use devharbour::platform::WindowsProbe;
 
@@ -26,6 +28,10 @@ struct Cli {
 enum Command {
     /// Diagnose why a local port cannot be bound.
     Doctor(DoctorArgs),
+
+    /// List running development projects and their ports.
+    #[cfg(all(feature = "gui", windows))]
+    Projects(ProjectsArgs),
 }
 
 #[derive(Debug, Args)]
@@ -58,11 +64,93 @@ struct DoctorArgs {
     verbose: bool,
 }
 
+#[cfg(all(feature = "gui", windows))]
+#[derive(Debug, Args)]
+struct ProjectsArgs {
+    /// Emit the project snapshot as JSON.
+    #[arg(long)]
+    json: bool,
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
         Command::Doctor(args) => run_doctor(args),
+        #[cfg(all(feature = "gui", windows))]
+        Command::Projects(args) => run_projects(args),
     }
+}
+
+#[cfg(all(feature = "gui", windows))]
+fn run_projects(args: ProjectsArgs) -> ExitCode {
+    let snapshot = scan_projects();
+    if args.json {
+        match serde_json::to_writer_pretty(io::stdout().lock(), &snapshot) {
+            Ok(()) => println!(),
+            Err(error) => {
+                let _ = writeln!(io::stderr(), "error: could not serialize snapshot: {error}");
+                return ExitCode::from(3);
+            }
+        }
+    } else {
+        print!("{}", render_projects(&snapshot));
+    }
+    if snapshot.warnings.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(3)
+    }
+}
+
+#[cfg(all(feature = "gui", windows))]
+fn render_projects(snapshot: &DiscoverySnapshot) -> String {
+    use std::fmt::Write as _;
+
+    let mut output = String::new();
+    let _ = writeln!(
+        output,
+        "{} development project{} running",
+        snapshot.projects.len(),
+        if snapshot.projects.len() == 1 {
+            ""
+        } else {
+            "s"
+        }
+    );
+    for project in &snapshot.projects {
+        let _ = writeln!(
+            output,
+            "\n{}  {}  PID {}",
+            project.name, project.runtime, project.root_pid
+        );
+        if let Some(directory) = &project.project_directory {
+            let _ = writeln!(output, "  {directory}");
+        }
+        for endpoint in &project.endpoints {
+            let status = endpoint.http.as_ref().map_or_else(
+                || format!("{:?}", endpoint.kind),
+                |http| format!("{:?}, HTTP {}", endpoint.kind, http.status_code),
+            );
+            let _ = writeln!(
+                output,
+                "  {:>5}/{}  {}{}",
+                endpoint.port,
+                endpoint.protocol,
+                status,
+                endpoint
+                    .url
+                    .as_ref()
+                    .map_or_else(String::new, |url| format!("  {url}"))
+            );
+        }
+    }
+    if !snapshot.warnings.is_empty() {
+        output.push_str("\nWarnings:\n");
+        for warning in &snapshot.warnings {
+            let _ = writeln!(output, "  {warning}");
+        }
+    }
+    output
 }
 
 fn run_doctor(args: DoctorArgs) -> ExitCode {

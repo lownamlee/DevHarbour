@@ -1,13 +1,13 @@
 [package]
 name = "devharbour"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.97.1"
-description = "A read-only Windows port doctor for developers"
+description = "A native Windows dashboard for local development servers and port diagnosis"
 license = "MIT"
 authors = ["Low Nam Lee"]
 repository = "https://github.com/LowNamLee/DevHarbour"
-keywords = ["windows", "ports", "networking", "diagnostics", "developer-tools"]
+keywords = ["windows", "ports", "dev-server", "diagnostics", "developer-tools"]
 categories = ["command-line-utilities", "development-tools", "network-programming"]
 
 [lib]
@@ -18,10 +18,25 @@ path = "src/lib.rs"
 name = "devharbour"
 path = "src/main.rs"
 
+[[bin]]
+name = "devharbour-gui"
+path = "src/bin/devharbour_gui.rs"
+required-features = ["gui"]
+
+[features]
+default = []
+gui = ["dep:eframe", "dep:sysinfo"]
+
 [dependencies]
 clap = { version = "=4.6.4", features = ["derive"] }
+eframe = { version = "=0.35.0", optional = true, default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "glow",
+] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
+sysinfo = { version = "=0.39.6", optional = true, default-features = false, features = ["system"] }
 thiserror = "=2.0.19"
 tracing = "=0.1.44"
 tracing-subscriber = "=0.3.23"
@@ -47,4 +62,3 @@ tempfile = "=3.27.0"
 [profile.release]
 lto = "thin"
 strip = "symbols"
-

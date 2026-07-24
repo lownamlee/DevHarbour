@@ -23,10 +23,10 @@ jobs:
           rustup default 1.97.1-x86_64-pc-windows-msvc
 
       - name: Test
-        run: cargo test
+        run: cargo test --all-features
 
       - name: Build
-        run: cargo build --release
+        run: cargo build --release --all-features
 
       - name: Package ZIP and checksum
         id: package
@@ -36,6 +36,7 @@ jobs:
           $archiveBase = "devharbour-$version-x86_64-pc-windows-msvc"
           New-Item -ItemType Directory -Path "dist\$archiveBase" | Out-Null
           Copy-Item "target\release\devharbour.exe" "dist\$archiveBase\"
+          Copy-Item "target\release\devharbour-gui.exe" "dist\$archiveBase\"
           Copy-Item "README.md", "LICENSE", "SECURITY.md" "dist\$archiveBase\"
           Compress-Archive -Path "dist\$archiveBase" -DestinationPath "dist\$archiveBase.zip"
           $hash = (Get-FileHash "dist\$archiveBase.zip" -Algorithm SHA256).Hash.ToLowerInvariant()

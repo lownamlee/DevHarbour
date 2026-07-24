@@ -6,19 +6,21 @@ DevHarbour is function-first. Changes to diagnosis precedence or Windows collect
 
 ```powershell
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-cargo build --release
+cargo clippy --all-features --all-targets -- -D warnings
+cargo test --all-features
+cargo build --release --all-features
 ```
 
-Please preserve these v0.1 invariants:
+Please preserve these invariants:
 
-- diagnosis remains read-only and non-elevated;
+- port diagnosis remains read-only and non-elevated;
+- project scanning never terminates a process without explicit GUI confirmation;
+- stop remains scoped to the discovered development-process tree and refuses protected processes;
 - all unsafe code stays inside `src/platform/windows.rs`;
 - JSON stdout contains no human report text or diagnostic logs;
 - numeric `netsh` tables remain parseable when headings are translated;
 - every recommended port is verified with an actual bind;
-- no process command lines or environment variables are collected.
+- common secret-bearing command arguments are masked before rendering or serialization;
+- environment variables are never collected.
 
-Do not add Tokio, sysinfo, SQLite, Tauri, React, regex-based parsing, or a configuration-file format without an accepted design change.
-
+The GUI deliberately uses native `eframe`/`egui` and `sysinfo`. Do not add Tokio, SQLite, Tauri, React, regex-based parsing, or a configuration-file format without an accepted design change.
